@@ -1,11 +1,12 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { useLocation, NavLink } from 'react-router-dom';
+import { useLocation, NavLink, useNavigate } from 'react-router-dom';
 import { DataContext } from './contexts/DataContext';
 
 const Header = ({ toggleSidebar }) => {
-    const { userSettingsState, cryptoDataState, transactionDataState, cardDataState } = useContext(DataContext);
+    const { userSettingsState, cryptoDataState, transactionDataState, cardDataState, currentUser, logout } = useContext(DataContext);
     const [isUserMenuOpen, setUserMenuOpen] = useState(false);
     const [isNotificationMenuOpen, setNotificationMenuOpen] = useState(false);
+    const navigate = useNavigate();
     const [searchInput, setSearchInput] = useState('');
     const [searchResults, setSearchResults] = useState([]);
     const [showSearchResults, setShowSearchResults] = useState(false);
@@ -94,6 +95,9 @@ const Header = ({ toggleSidebar }) => {
         if (!name) return '';
         return name.split(' ').map(n => n[0]).join('').toUpperCase();
     }
+
+    const profileName = currentUser?.name || userSettingsState?.name;
+    const profileEmail = currentUser?.email || userSettingsState?.email;
 
     const getNotificationCount = () => {
         const badge = document.getElementById('notification-badge');
@@ -185,21 +189,21 @@ const Header = ({ toggleSidebar }) => {
                     </div>
                 </div>
 
-                {userSettingsState && (
+                {profileName && (
                     <div className="user-profile-menu" id="user-menu-button" style={{position: 'relative'}} onClick={toggleUserMenu}>
-                        <div className="user-avatar" id="header-avatar" title={userSettingsState.name}>
-                            {getInitials(userSettingsState.name)}
+                        <div className="user-avatar" id="header-avatar" title={profileName}>
+                            {getInitials(profileName)}
                         </div>
-                        <span className="user-name-header" id="header-user-name">{userSettingsState.name}</span>
+                        <span className="user-name-header" id="header-user-name">{profileName}</span>
                         <i className="fas fa-chevron-down chevron-icon"></i>
                         
                         {/* User Dropdown */}
                         <div id="user-dropdown" className={`header-dropdown user-dropdown ${isUserMenuOpen ? 'open' : ''}`}>
                             <div className="dropdown-header user-info">
-                                <div className="dropdown-user-avatar">{getInitials(userSettingsState.name)}</div>
+                                <div className="dropdown-user-avatar">{getInitials(profileName)}</div>
                                 <div className="dropdown-user-details">
-                                    <div className="dropdown-user-name" id="dropdown-user-name">{userSettingsState.name}</div>
-                                    <div className="dropdown-user-email" id="dropdown-user-email">{userSettingsState.email}</div>
+                                    <div className="dropdown-user-name" id="dropdown-user-name">{profileName}</div>
+                                    <div className="dropdown-user-email" id="dropdown-user-email">{profileEmail}</div>
                                 </div>
                             </div>
                             <NavLink to="/dashboard/profile" className="dropdown-item">
@@ -214,10 +218,17 @@ const Header = ({ toggleSidebar }) => {
                                 <i className="fas fa-headset"></i>
                                 <span>Support</span>
                             </NavLink>
-                            <NavLink to="/" className="dropdown-item logout-item">
+                            <button
+                                type="button"
+                                className="dropdown-item logout-item"
+                                onClick={() => {
+                                    logout();
+                                    navigate('/login');
+                                }}
+                            >
                                 <i className="fas fa-sign-out-alt"></i>
                                 <span>Logout</span>
-                            </NavLink>
+                            </button>
                         </div>
                     </div>
                 )}

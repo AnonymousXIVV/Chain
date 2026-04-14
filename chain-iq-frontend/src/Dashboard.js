@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useContext } from 'react';
-import { Routes, Route, useLocation, useNavigate } from 'react-router-dom';
+import { Routes, Route, useLocation, useNavigate, Navigate } from 'react-router-dom';
 import Sidebar from './Sidebar';
 import { userNavItems } from './navigation';
 import Header from './Header';
@@ -24,7 +24,7 @@ const SidebarOverlay = ({ isActive, onClick }) => {
 };
 
 const Dashboard = () => {
-    const { isLoading, setUserSettingsState } = useContext(DataContext);
+    const { isLoading, setUserSettingsState, currentUser } = useContext(DataContext);
     const [isSidebarOpen, setSidebarOpen] = useState(false);
     const location = useLocation();
     const navigate = useNavigate();
@@ -54,6 +54,10 @@ const Dashboard = () => {
             mainContainer.scrollTop = 0;
         }
     }, [location.pathname]);
+
+    if (!isLoading && !currentUser) {
+      return <Navigate to="/login" replace />;
+    }
 
     return (
         <div className="dashboard-layout">

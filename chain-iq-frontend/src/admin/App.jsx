@@ -7,6 +7,7 @@ import {
   useParams,
   useNavigate,
 } from 'react-router-dom';
+import { getOffices, getTeams, getLeads, getUsers, updateLead as updateLeadApi, updateUser } from '../api';
 
 import Dashboard from './components/Dashboard/Dashboard.jsx';
 import './index.css';
@@ -912,7 +913,7 @@ function SuperAdminPanel({ data, setData, assignOfficeManager, createOfficeWithM
                                     </button>
                                     <button 
                                       className="staff-action-btn btn-impersonate" 
-                                      onClick={(e) => { e.stopPropagation(); navigate(`office-manager/${officeManager.id}`); }}
+                                      onClick={(e) => { e.stopPropagation(); navigate(`/admin/office-manager/${officeManager.id}`); }}
                                       title="Impersonate this staff member"
                                     >
                                       👁️ View
@@ -981,7 +982,7 @@ function SuperAdminPanel({ data, setData, assignOfficeManager, createOfficeWithM
                                               </button>
                                               <button 
                                                 className="staff-action-btn btn-impersonate" 
-                                                onClick={(e) => { e.stopPropagation(); navigate(`team-leader/${teamLeader.id}`); }}
+                                                onClick={(e) => { e.stopPropagation(); navigate(`/admin/team-leader/${teamLeader.id}`); }}
                                                 title="Impersonate this staff member"
                                               >
                                                 👁️ View
@@ -1041,7 +1042,7 @@ function SuperAdminPanel({ data, setData, assignOfficeManager, createOfficeWithM
                                                     </button>
                                                     <button 
                                                       className="staff-action-btn btn-impersonate" 
-                                                      onClick={(e) => navigate(`agent/${agent.id}`)}
+                                                      onClick={(e) => navigate(`/admin/agent/${agent.id}`)}
                                                       title="Impersonate this staff member"
                                                     >
                                                       👁️ View
@@ -1567,7 +1568,7 @@ function OfficeManagerPanel({ data, currentUser, assignTeamLeader, createTeamLea
                   </div>
                   <div style={{ fontSize: '0.8rem', color: '#a3adc0', marginBottom: 12 }}>{leader.email}</div>
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
-                    <button onClick={() => navigate(`team-leader/${leader.id}`)} style={{ flex: 1, padding: '8px 12px', background: '#f3ba2f', color: '#0f1628', border: 'none', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}>Impersonate</button>
+                    <button onClick={() => navigate(`/admin/team-leader/${leader.id}`)} style={{ flex: 1, padding: '8px 12px', background: '#f3ba2f', color: '#0f1628', border: 'none', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}>Impersonate</button>
                     <button onClick={() => setUserLoginState(leader.id, !leader.isLoggedIn)} style={{ flex: 1, padding: '8px 12px', background: '#1b2a45', color: '#f3ba2f', border: '1px solid #1b2a45', borderRadius: 6, fontSize: '0.85rem', fontWeight: 600, cursor: 'pointer' }}>{leader.isLoggedIn ? 'Set Offline' : 'Set Online'}</button>
                   </div>
                 </div>
@@ -2301,7 +2302,7 @@ function TeamLeaderPanel({ data, currentUser, setLeadAssignment, setUserLoginSta
                         <td>
                           <button 
                             className="small-btn"
-                            onClick={() => navigate(`agent/${lead.assignedToAgent}/lead/${lead.id}`)}
+                            onClick={() => navigate(`/admin/agent/${lead.assignedToAgent}/lead/${lead.id}`)}
                             title="View Client Profile"
                           >
                             👁️ View
@@ -2469,7 +2470,7 @@ function TeamLeaderPanel({ data, currentUser, setLeadAssignment, setUserLoginSta
 
                   {/* Action Buttons - Clean and Minimal */}
                   <div style={{display: 'flex', gap: '8px', justifyContent: 'space-between'}}>
-                    <button className="action-btn" onClick={() => navigate(`agent/${agent.id}`)} title="Impersonate Agent" style={{flex: 1, padding: '8px', fontSize: '13px'}}>
+                    <button className="action-btn" onClick={() => navigate(`/admin/agent/${agent.id}`)} title="Impersonate Agent" style={{flex: 1, padding: '8px', fontSize: '13px'}}>
                       👤 Impersonate
                     </button>
                     <button className="action-btn" onClick={() => setShowAgentDetails(agent.id)} title="View Profile" style={{flex: 1, padding: '8px', fontSize: '13px'}}>
@@ -2985,7 +2986,7 @@ function TeamLeaderPanel({ data, currentUser, setLeadAssignment, setUserLoginSta
                         <div className="action-buttons">
                           <button 
                             className="action-btn view-btn" 
-                            onClick={() => navigate(`agent/${lead.assignedToAgent}/lead/${lead.id}`)} 
+                            onClick={() => navigate(`/admin/agent/${lead.assignedToAgent}/lead/${lead.id}`)} 
                             title="View Client Profile"
                           >
                             👁️ View
@@ -4195,7 +4196,7 @@ function AgentPanel({ data, currentUser, setData, setUserLoginState, showNotific
               </thead>
               <tbody>
                 {pagedLeads.map((lead) => (
-                  <tr key={lead.id} onClick={() => navigate(`lead/${lead.id}`)}>
+                  <tr key={lead.id} onClick={() => navigate(`/admin/agent/${currentUser.id}/lead/${lead.id}`)}>
                     <td>{formatLeadId(lead.id)}</td>
                     <td>{lead.firstName}</td>
                     <td>{lead.lastName}</td>
@@ -4350,7 +4351,7 @@ function AgentLeadDetail({ data, updateLead, showNotification }) {
       <div className="card">
         <h2>Lead Not Found</h2>
         <p>This lead either does not exist or is not assigned to this agent.</p>
-        <button className="small-btn" onClick={() => navigate(-1)}>Back to leads</button>
+        <button className="small-btn" onClick={() => navigate(`/admin/agent/${userId}`)}>Back to leads</button>
       </div>
     );
   }
@@ -4407,7 +4408,7 @@ function AgentLeadDetail({ data, updateLead, showNotification }) {
 
     updateLead(lead.id, { stage: status, comment, lastCommentDate: new Date().toISOString().slice(0, 10) });
     showNotification('Lead updated successfully.');
-    navigate(-1);
+    navigate(`/admin/agent/${userId}`);
   };
 
   const handleAddComment = () => {
@@ -4456,11 +4457,11 @@ function AgentLeadDetail({ data, updateLead, showNotification }) {
     <div className="card agent-profile-full">
       <div className="panel-header">
         <div className="nav-left">
-          <button className="small-btn" onClick={() => navigate(-1)}>← Back to leads</button>
+          <button className="small-btn" onClick={() => navigate(`/admin/agent/${userId}`)}>← Back to leads</button>
         </div>
         <div className="nav-right">
-          <button className="small-btn" onClick={() => prevLead && navigate(`agent/${userId}/lead/${prevLead.id}`)} disabled={!prevLead}>◀ Prev</button>
-          <button className="small-btn" onClick={() => nextLead && navigate(`agent/${userId}/lead/${nextLead.id}`)} disabled={!nextLead}>Next ▶</button>
+          <button className="small-btn" onClick={() => prevLead && navigate(`/admin/agent/${userId}/lead/${prevLead.id}`)} disabled={!prevLead}>◀ Prev</button>
+          <button className="small-btn" onClick={() => nextLead && navigate(`/admin/agent/${userId}/lead/${nextLead.id}`)} disabled={!nextLead}>Next ▶</button>
         </div>
       </div>
       <div className="section-title" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
@@ -4478,7 +4479,12 @@ function AgentLeadDetail({ data, updateLead, showNotification }) {
           <button className="small-btn action-btn support-btn" onClick={() => setShowChatModal(true)}>Client Support Chat</button>
           <button
             className="small-btn action-btn login-btn"
-            onClick={() => window.open(`https://app.example.com/client/${lead.id}`, '_blank')}
+            onClick={() => {
+              const clientEmail = encodeURIComponent(lead.email || '');
+              const clientName = encodeURIComponent(`${lead.firstName || ''} ${lead.lastName || ''}`.trim());
+              const url = `${window.location.origin}/login?clientEmail=${clientEmail}&clientName=${clientName}&autoLogin=1`;
+              window.open(url, '_blank');
+            }}
           >
             Client Login
           </button>
@@ -4969,30 +4975,7 @@ function RolePage({ data, role, setLeadAssignment, assignOfficeManager, createOf
   const user = data.users.find((u) => u.id === userId);
 
   if (!user) {
-    return (
-      <div className="app-shell">
-        <header className="topbar">
-          <div className="brand">Binance Wallet CRM</div>
-          <div className="top-actions">Affiliate CRM</div>
-        </header>
-        <div className="body-grid">
-          <aside className="sidebar">
-            <h2>Navigation</h2>
-            <Link className="nav-link" to="">Home</Link>
-            <Link className="nav-link" to="super-admin/super1">Super Admin</Link>
-            <Link className="nav-link" to="office-manager/office1">Office Manager</Link>
-            <Link className="nav-link" to="team-leader/team1">Team Leader</Link>
-            <Link className="nav-link" to="agent/agent1">Agent</Link>
-          </aside>
-          <main className="main-content">
-            <div className="card">
-              <h3>Missing Client</h3>
-              <p>The selected client does not exist. Choose a role from navigation.</p>
-            </div>
-          </main>
-        </div>
-      </div>
-    );
+    return <Navigate to="/admin" replace />;
   }
   if (user.role !== role) {
     return (
@@ -5078,6 +5061,30 @@ function App() {
       return true;
     };
 
+    const loadBackendAdminData = async () => {
+      try {
+          const [offices, teams, leads, users] = await Promise.all([
+            getOffices(),
+            getTeams(),
+            getLeads(),
+            getUsers(),
+          ]);
+          setData((prev) => {
+            const needsSuperAdmin = !users.some((u) => u.id === 'super1');
+            const mergedUsers = needsSuperAdmin
+              ? [
+                  ...prev.users.filter((u) => u.id === 'super1'),
+                  ...users,
+                ]
+              : users;
+            return { ...prev, offices, teams, leads, users: mergedUsers };
+          });
+      } catch (error) {
+          console.error('[App] failed to load admin backend data', error);
+      }
+    };
+    loadBackendAdminData();
+
     window.onunhandledrejection = (event) => {
       console.error('[App] Unhandled promise rejection:', event.reason);
       return true;
@@ -5107,41 +5114,50 @@ function App() {
   };
 
   const setLeadAssignment = ({ leadId, officeId, teamId, agentId }) => {
-    setData((prev) => {
-      const lead = prev.leads.find((item) => item.id === leadId);
-      if (!lead) {
-        showNotification(`Lead ${leadId} not found`);
-        return prev;
-      }
+    const lead = data.leads.find((item) => item.id === leadId);
+    if (!lead) {
+      showNotification(`Lead ${leadId} not found`);
+      return;
+    }
 
-      const targetOffice = officeId ?? lead.assignedToOffice;
-      const targetTeam = teamId ?? lead.assignedToTeam;
-      const targetAgent = agentId ?? lead.assignedToAgent;
+    const targetOffice = officeId ?? lead.assignedToOffice;
+    const targetTeam = teamId ?? lead.assignedToTeam;
+    const targetAgent = agentId ?? lead.assignedToAgent;
 
-      // Keep strong no-duplicates contracts in scope.
-      // Office manager: same lead cannot exist across two teams in same office simultaneously (it must be moved).
-      if (lead.assignedToOffice === targetOffice && lead.assignedToTeam && targetTeam && lead.assignedToTeam !== targetTeam && !agentId) {
-        showNotification(`Lead ${lead.id} is being transferred from ${lead.assignedToTeam} to ${targetTeam} in ${targetOffice}. Duplicate assignment prevented.`);
-      }
+    // Keep strong no-duplicates contracts in scope.
+    // Office manager: same lead cannot exist across two teams in same office simultaneously (it must be moved).
+    if (lead.assignedToOffice === targetOffice && lead.assignedToTeam && targetTeam && lead.assignedToTeam !== targetTeam && !agentId) {
+      showNotification(`Lead ${lead.id} is being transferred from ${lead.assignedToTeam} to ${targetTeam} in ${targetOffice}. Duplicate assignment prevented.`);
+    }
 
-      // Team leader: same lead cannot be assigned to two agents in same team simultaneously (it must be moved).
-      if (lead.assignedToTeam === targetTeam && lead.assignedToAgent && targetAgent && lead.assignedToAgent !== targetAgent) {
-        showNotification(`Lead ${lead.id} is being transferred from ${lead.assignedToAgent} to ${targetAgent} in ${targetTeam}. Duplicate assignment prevented.`);
-      }
+    // Team leader: same lead cannot be assigned to two agents in same team simultaneously (it must be moved).
+    if (lead.assignedToTeam === targetTeam && lead.assignedToAgent && targetAgent && lead.assignedToAgent !== targetAgent) {
+      showNotification(`Lead ${lead.id} is being transferred from ${lead.assignedToAgent} to ${targetAgent} in ${targetTeam}. Duplicate assignment prevented.`);
+    }
 
-      return {
-        ...prev,
-        leads: prev.leads.map((item) =>
-          item.id === leadId
-            ? {
-                ...item,
-                assignedToOffice: targetOffice,
-                assignedToTeam: targetTeam,
-                assignedToAgent: agentId != null ? targetAgent : (lead.assignedToTeam !== targetTeam ? null : lead.assignedToAgent),
-              }
-            : item
-        ),
-      };
+    const payload = {
+      assignedToOffice: targetOffice,
+      assignedToTeam: targetTeam,
+      assignedToAgent: agentId != null ? targetAgent : (lead.assignedToTeam !== targetTeam ? null : lead.assignedToAgent),
+    };
+
+    setData((prev) => ({
+      ...prev,
+      leads: prev.leads.map((item) =>
+        item.id === leadId
+          ? {
+              ...item,
+              assignedToOffice: targetOffice,
+              assignedToTeam: targetTeam,
+              assignedToAgent: payload.assignedToAgent,
+            }
+          : item
+      ),
+    }));
+
+    updateLeadApi(leadId, payload).catch((error) => {
+      console.error('[App] failed to persist lead assignment', error);
+      showNotification('Could not persist lead assignment to backend.');
     });
   };
 
@@ -5252,6 +5268,12 @@ function App() {
       ...prev,
       users: prev.users.map((u) => (u.id === userId ? { ...u, isLoggedIn } : u)),
     }));
+
+    updateUser(userId, { isLoggedIn })
+      .catch((error) => {
+        console.error('[App] setUserLoginState failed:', error);
+        showNotification('Could not persist user online status.');
+      });
   };
 
   const updateLead = (leadId, updates) => {
@@ -5266,6 +5288,11 @@ function App() {
         return { ...lead, ...updates, commentHistory: nextHistory };
       }),
     }));
+
+    updateLeadApi(leadId, updates).catch((error) => {
+      console.error('[App] updateLead failed', error);
+      showNotification('Failed to save lead update to backend.');
+    });
   };
 
   return (
@@ -5288,7 +5315,7 @@ function App() {
           <Route path="team-leader/:userId" element={<RolePage role={ROLE.TEAM_LEADER} data={data} setLeadAssignment={setLeadAssignment} assignAgent={assignAgent} setUserLoginState={setUserLoginState} showNotification={showNotification} />} />
           <Route path="agent/:userId/*" element={<RolePage role={ROLE.AGENT} data={data} setUserLoginState={setUserLoginState} updateLead={updateLead} showNotification={showNotification} />} />
 
-          <Route path="*" element={<Navigate to="" replace />} />
+          <Route path="*" element={<Navigate to="/admin" replace />} />
         </Routes>
       </ErrorBoundary>
     </>

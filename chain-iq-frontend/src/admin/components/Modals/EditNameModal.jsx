@@ -1,5 +1,6 @@
 import React, { useState, useContext } from 'react';
 import Modal from '../Modal/Modal';
+import { updateUser } from '../../../api';
 import { DataContext, NotificationContext } from '../../App';
 
 const EditNameModal = ({ isOpen, onClose, user }) => {
@@ -11,12 +12,19 @@ const EditNameModal = ({ isOpen, onClose, user }) => {
     e.preventDefault();
     if (!user) return;
 
-    setUsers(prevUsers => prevUsers.map(u =>
-      u.id === user.id ? { ...u, name: newName } : u
-    ));
-    logAdminAction('Admin', 'Edit Client Name', `Changed name for client ${user.name} to ${newName}`);
-    showNotification(`Name for ${user.name} updated to ${newName}.`, 'success');
-    onClose();
+    updateUser(user.id, { name: newName })
+      .then(() => {
+        setUsers(prevUsers => prevUsers.map(u =>
+          u.id === user.id ? { ...u, name: newName } : u
+        ));
+        logAdminAction('Admin', 'Edit Client Name', `Changed name for client ${user.name} to ${newName}`);
+        showNotification(`Name for ${user.name} updated to ${newName}.`, 'success');
+        onClose();
+      })
+      .catch((error) => {
+        console.error('[EditNameModal] updateUser failed:', error);
+        showNotification(`Failed to update name for ${user.name}.`, 'error');
+      });
   };
 
   return (

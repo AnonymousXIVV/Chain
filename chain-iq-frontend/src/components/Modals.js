@@ -1,6 +1,6 @@
 
 import React, { useState } from 'react';
-import { requestCard } from '../api';
+import { requestCard, deposit, withdraw } from '../api';
 
 export const RequestCardModal = ({ activeModal, setActiveModal, userProfile, userKycStatus }) => {
     const [step, setStep] = useState(1);
@@ -29,6 +29,10 @@ export const RequestCardModal = ({ activeModal, setActiveModal, userProfile, use
             setStep(step + 1);
             return;
         }
+        if (!userProfile?.id) {
+            alert('Please sign in to request a card.');
+            return;
+        }
         const cardDetails = {
             tier,
             cardType,
@@ -42,7 +46,7 @@ export const RequestCardModal = ({ activeModal, setActiveModal, userProfile, use
             zip,
             agreed
         };
-        const result = await requestCard(cardDetails);
+        const result = await requestCard(userProfile.id, cardDetails);
         if (result.success) {
             setActiveModal(null);
         }
@@ -337,10 +341,13 @@ export const NotificationModal = ({ activeModal, setActiveModal, title, message,
     )
 }
 
-export const DepositModal = ({ activeModal, setActiveModal, cryptoData }) => {
+export const DepositModal = ({ activeModal, setActiveModal, cryptoData, currentUser }) => {
     const [selectedAsset, setSelectedAsset] = useState('');
     const [isGenerating, setIsGenerating] = useState(false);
     const [addressGenerated, setAddressGenerated] = useState(false);
+    const [depositAmount, setDepositAmount] = useState('');
+    const [depositError, setDepositError] = useState('');
+    const [isDepositing, setIsDepositing] = useState(false);
 
     const handleAssetChange = (e) => {
         setSelectedAsset(e.target.value);
@@ -354,6 +361,36 @@ export const DepositModal = ({ activeModal, setActiveModal, cryptoData }) => {
             setAddressGenerated(true);
             setIsGenerating(false);
         }, 1500);
+    };
+
+    const handleConfirmDeposit = async () => {
+        setDepositError('');
+        if (!currentUser?.id) {
+            setDepositError('Please sign in to make a deposit.');
+            return;
+        }
+        if (!selectedAsset) {
+            setDepositError('Please select an asset.');
+            return;
+        }
+        const amountValue = parseFloat(depositAmount);
+        if (!amountValue || amountValue <= 0) {
+            setDepositError('Please enter a valid amount.');
+            return;
+        }
+
+        setIsDepositing(true);
+        try {
+            await deposit(currentUser.id, selectedAsset, amountValue, '0');
+            setActiveModal(null);
+            setDepositAmount('');
+            setAddressGenerated(false);
+            setSelectedAsset('');
+        } catch (error) {
+            setDepositError(error.message || 'Deposit failed.');
+        } finally {
+            setIsDepositing(false);
+        }
     };
 
     const copyToClipboard = (text) => {
@@ -384,7 +421,7 @@ export const DepositModal = ({ activeModal, setActiveModal, cryptoData }) => {
                             <option value="">Choose an asset</option>
                             {cryptoData.map(asset => (
                                 <option key={asset.id} value={asset.id}>
-                                    {asset.asset} - {asset.name}
+                                    {asset.asset} - {asset.ticker}
                                 </option>
                             ))}
                         </select>
@@ -448,6 +485,37 @@ export const DepositModal = ({ activeModal, setActiveModal, cryptoData }) => {
                                         </div>
                                     </div>
 
+                                    <div className="form-group">
+                                        <label htmlFor="deposit-amount" className="form-label">Amount</label>
+                                        <input
+                                            type="number"
+                                            id="deposit-amount"
+                                            className="form-input"
+                                            placeholder="Enter deposit amount"
+                                            value={depositAmount}
+                                            onChange={(e) => setDepositAmount(e.target.value)}
+                                            min="0"
+                                            step="any"
+                                        />
+                                    </div>
+
+                                    {depositError && (
+                                        <p className="text-red-400 text-sm">{depositError}</p>
+                                    )}
+
+                                    <button
+                                        type="button"
+                                        className="btn-submit-card w-full"
+                                        onClick={handleConfirmDeposit}
+                                        disabled={isDepositing}
+                                    >
+                                        {isDepositing ? (
+                                            <><i className="fas fa-spinner fa-spin mr-2"></i>Confirming...</>
+                                        ) : (
+                                            <><i className="fas fa-check mr-2"></i>Confirm Deposit</>
+                                        )}
+                                    </button>
+
                                     <div className="text-xs text-gray-500 space-y-1">
                                         <div className="flex items-center justify-center gap-2">
                                             <i className="fas fa-info-circle"></i>
@@ -482,13 +550,14 @@ export const DepositModal = ({ activeModal, setActiveModal, cryptoData }) => {
     )
 }
 
-export const WithdrawModal = ({ activeModal, setActiveModal, cryptoData }) => {
+export const WithdrawModal = ({ activeModal, setActiveModal, cryptoData, currentUser }) => {
     const [selectedAsset, setSelectedAsset] = useState('');
     const [selectedNetwork, setSelectedNetwork] = useState('');
     const [amount, setAmount] = useState('');
     const [address, setAddress] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [showConfirmation, setShowConfirmation] = useState(false);
+    const [withdrawError, setWithdrawError] = useState('');
 
     const selectedAssetData = cryptoData.find(asset => asset.id === selectedAsset);
     const availableBalance = selectedAssetData ? selectedAssetData.balance : 0;
@@ -503,17 +572,26 @@ export const WithdrawModal = ({ activeModal, setActiveModal, cryptoData }) => {
             return;
         }
 
+        setWithdrawError('');
+        if (!currentUser?.id) {
+            setWithdrawError('Please sign in to complete a withdrawal.');
+            return;
+        }
+
         setIsSubmitting(true);
-        // Simulate API call
-        setTimeout(() => {
-            setIsSubmitting(false);
+        try {
+            await withdraw(currentUser.id, selectedAsset, parseFloat(amount), address, networkFee.toString());
             setActiveModal(null);
-            // Reset form
             setSelectedAsset('');
+            setSelectedNetwork('');
             setAmount('');
             setAddress('');
             setShowConfirmation(false);
-        }, 2000);
+        } catch (error) {
+            setWithdrawError(error.message || 'Withdrawal failed.');
+        } finally {
+            setIsSubmitting(false);
+        }
     };
 
     const maxAmount = () => {
@@ -533,6 +611,9 @@ export const WithdrawModal = ({ activeModal, setActiveModal, cryptoData }) => {
                     </div>
 
                     <div className="space-y-4">
+                        {withdrawError && (
+                            <p className="text-red-400 text-sm">{withdrawError}</p>
+                        )}
                         <div className="bg-yellow-900/20 border border-yellow-700/30 rounded-lg p-4">
                             <div className="flex items-start gap-3">
                                 <i className="fas fa-exclamation-triangle text-yellow-500 mt-0.5"></i>
@@ -619,33 +700,31 @@ export const WithdrawModal = ({ activeModal, setActiveModal, cryptoData }) => {
                                 <option value="">Choose a crypto asset...</option>
                                 {cryptoData.map(asset => (
                                     <option key={asset.id} value={asset.id}>
-                                        {asset.asset} - {asset.name} ({asset.balance.toFixed(6)} | ${(asset.balance * asset.price).toFixed(2)})
+                                        {asset.asset} - {asset.ticker} ({asset.balance.toFixed(6)} | ${(asset.balance * asset.price).toFixed(2)})
                                     </option>
                                 ))}
                             </select>
                         </div>
 
-                        {selectedAsset && (
-                            <>
-                                <div className="form-group">
-                                    <label htmlFor="withdraw-network" className="form-label">Network</label>
-                                    <select
-                                        id="withdraw-network"
-                                        className="form-select"
-                                        value={selectedNetwork}
-                                        onChange={(e) => setSelectedNetwork(e.target.value)}
-                                        required
-                                    >
-                                        <option value="">Select network</option>
-                                        <option value="erc20">ERC-20 (Ethereum)</option>
-                                        <option value="bep20">BEP-20 (BSC)</option>
-                                        <option value="polygon">Polygon</option>
-                                        <option value="arbitrum">Arbitrum</option>
-                                    </select>
-                                </div>
+                        <div className="form-group">
+                            <label htmlFor="withdraw-network-select" className="form-label">Select Network</label>
+                            <select
+                                id="withdraw-network-select"
+                                className="form-input"
+                                value={selectedNetwork}
+                                onChange={(e) => setSelectedNetwork(e.target.value)}
+                                required
+                            >
+                                <option value="">Select network</option>
+                                <option value="erc20">ERC-20 (Ethereum)</option>
+                                <option value="bep20">BEP-20 (BSC)</option>
+                                <option value="polygon">Polygon</option>
+                                <option value="arbitrum">Arbitrum</option>
+                            </select>
+                        </div>
 
-                                <div className="form-group">
-                                    <label htmlFor="withdraw-amount" className="form-label">Amount</label>
+                        <div className="form-group">
+                            <label htmlFor="withdraw-amount" className="form-label">Amount</label>
                                     <div className="relative">
                                         <input
                                             type="number"
@@ -717,8 +796,6 @@ export const WithdrawModal = ({ activeModal, setActiveModal, cryptoData }) => {
                                         <span className="text-white">{totalAmount.toFixed(8)} {selectedAssetData?.asset}</span>
                                     </div>
                                 </div>
-                            </>
-                        )}
 
                         <button
                             type="submit"
@@ -900,7 +977,7 @@ export const CryptoToCardModal = ({ activeModal, setActiveModal, cryptoData, sel
                                 <option value="">Choose a crypto asset...</option>
                                 {cryptoData && cryptoData.map(asset => (
                                     <option key={asset.id} value={asset.id}>
-                                        {asset.asset} - {asset.name} ({asset.balance.toFixed(6)} | ${(asset.balance * asset.price).toFixed(2)})
+                                        {asset.asset} - {asset.ticker} ({asset.balance.toFixed(6)} | ${(asset.balance * asset.price).toFixed(2)})
                                     </option>
                                 ))}
                             </select>

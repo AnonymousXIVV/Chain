@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, useNavigate } from 'react-router-dom';
 import './App.css';
 import LandingPage from './LandingPage';
 import Dashboard from './Dashboard';
+import LoginPage from './LoginPage';
 import AdminApp from './admin/App';
 import { DataProvider } from './contexts/DataContext';
 
@@ -57,13 +58,14 @@ function MainApp() {
   const navigate = useNavigate();
 
   const handleShowDashboard = () => {
-    navigate('/dashboard');
+    navigate('/login');
   };
 
   return (
     <div className="App">
       <Routes>
         <Route path="/" element={<LandingPage handleShowDashboard={handleShowDashboard} />} />
+        <Route path="/login" element={<LoginPage />} />
         <Route path="/dashboard/*" element={<Dashboard />} />
         <Route path="/admin/*" element={<AdminApp />} />
         <Route path="*" element={<NotFound />} />

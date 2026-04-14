@@ -1,5 +1,6 @@
 import React, { useState, useContext } from 'react';
 import Modal from '../Modal/Modal';
+import { updateUser } from '../../../api';
 import { DataContext, NotificationContext } from '../../App';
 
 const SetPasswordModal = ({ isOpen, onClose, user }) => {
@@ -12,12 +13,19 @@ const SetPasswordModal = ({ isOpen, onClose, user }) => {
     if (!user) return;
 
     // In a real app, you'd hash this password before storing/sending
-    setUsers(prevUsers => prevUsers.map(u =>
-      u.id === user.id ? { ...u, password: newPassword } : u
-    ));
-    logAdminAction('Admin', 'Set Client Password', `Set new password for client ${user.name}`);
-    showNotification(`Password for ${user.name} has been reset.`, 'success');
-    onClose();
+    updateUser(user.id, { password: newPassword })
+      .then(() => {
+        setUsers(prevUsers => prevUsers.map(u =>
+          u.id === user.id ? { ...u, password: newPassword } : u
+        ));
+        logAdminAction('Admin', 'Set Client Password', `Set new password for client ${user.name}`);
+        showNotification(`Password for ${user.name} has been reset.`, 'success');
+        onClose();
+      })
+      .catch((error) => {
+        console.error('[SetPasswordModal] updateUser failed:', error);
+        showNotification(`Failed to update password for ${user.name}.`, 'error');
+      });
   };
 
   return (

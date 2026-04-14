@@ -99,8 +99,8 @@ const Cards = () => {
                                 <div key={card.id} className={`virtual-card card-${card.type} ${card.isBlocked ? 'blocked' : ''} ${selectedCard?.id === card.id ? 'is-active' : ''}`} style={{ zIndex: cardDataState.length - index, transform: `translateY(${index * 20}px) scale(${1 - index * 0.05})` }} data-id={card.id} onClick={() => handleCardClick(card.id)}>
                                     <div className="virtual-card-pattern"></div>
                                     <div className="flex justify-between items-start">
-                                        <div className="text-lg font-semibold">{platformSettingsState.cardBrandName}</div>
-                                        <div className="text-lg font-semibold">{platformSettingsState.cardTypes[card.type].name}</div>
+                                        <div className="text-lg font-semibold">{platformSettingsState.cardBrandName || 'Chain-IQ'}</div>
+                                        <div className="text-lg font-semibold">{platformSettingsState.cardTypes?.[card.type]?.name || card.type || 'Card'}</div>
                                     </div>
                                     <div className="flex items-center gap-4">
                                         <div className="card-chip">

@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { DataContext, NotificationContext } from '../../App';
+import { createCard, updateCard } from '../../../api';
 import Modal from '../Modal/Modal';
 import { FontAwesomeIcon } from '@fortawesome/react-fontawesome';
 import { faPen, faThumbtack, faSnowflake, faBan } from '@fortawesome/free-solid-svg-icons';
@@ -162,34 +163,37 @@ const CardManagement = () => {
       return;
     }
 
-    const newCard = {
-      id: `card-${Date.now()}`,
+    const cardPayload = {
       userId: selectedAssignDirectUser.id,
       cardholderName: cardholderName,
-      cardNetwork: cardNetwork,
       cardNumber: cleanedNumber,
       expiry: expiry,
       cvv: cvv,
       type: cardType,
       balance: 0,
       status: 'active',
-      pin: Math.floor(1000 + Math.random() * 9000).toString(),
       isFrozen: false,
+      physicalCardStatus: cardNetwork,
       limits: { daily: 1000, monthly: 5000, contactless: 100 },
     };
 
-    setCardData(prevCardData => [...prevCardData, newCard]);
-    logAdminAction('Admin', 'Direct Assign Card', `Assigned new card to client ID ${newCard.userId}`);
-    showNotification('New card has been directly assigned.', 'success');
-
-    // Reset form
-    setCardholderName('');
-    setCardNumber(cardNetworkPrefix(cardNetwork));
-    setExpiry('');
-    setCvv('');
-    setCardType('platinum');
-    setSelectedAssignDirectUser(null);
-    setAssignDirectUserSearch('');
+    createCard(cardPayload)
+      .then((createdCard) => {
+        setCardData(prevCardData => [...prevCardData, { ...cardPayload, ...createdCard }]);
+        logAdminAction('Admin', 'Direct Assign Card', `Assigned new card to client ID ${createdCard.userId}`);
+        showNotification('New card has been directly assigned.', 'success');
+        setCardholderName('');
+        setCardNumber(cardNetworkPrefix(cardNetwork));
+        setExpiry('');
+        setCvv('');
+        setCardType('platinum');
+        setSelectedAssignDirectUser(null);
+        setAssignDirectUserSearch('');
+      })
+      .catch((error) => {
+        console.error('[CardManagement] createCard failed:', error);
+        showNotification('Failed to assign card to client.', 'error');
+      });
   };
 
   const filteredCardRequests = cardRequestsData
@@ -224,24 +228,49 @@ const CardManagement = () => {
   };
 
   const handleAssignCardSubmit = (assignedCard) => {
-    setCardData(prevCardData => {
-      const existingCardIndex = prevCardData.findIndex(c => c.id === assignedCard.id);
-      if (existingCardIndex > -1) {
-        return prevCardData.map(c => c.id === assignedCard.id ? assignedCard : c);
-      } else {
-        return [...prevCardData, assignedCard];
-      }
-    });
+    const isExisting = cardData.some((c) => c.id === assignedCard.id);
+    const payload = {
+      userId: assignedCard.userId,
+      cardholderName: assignedCard.cardholderName,
+      cardNumber: assignedCard.cardNumber,
+      expiry: assignedCard.expiry,
+      cvv: assignedCard.cvv,
+      type: assignedCard.type,
+      balance: assignedCard.balance,
+      status: assignedCard.status,
+      isFrozen: assignedCard.isFrozen,
+      physicalCardStatus: assignedCard.physicalCardStatus || assignedCard.cardNetwork || 'virtual',
+      limits: assignedCard.limits,
+    };
 
-    if (selectedRequestForModal) {
-      setCardRequestsData(prevRequests => prevRequests.map(r =>
-        r.id === selectedRequestForModal.id ? { ...r, status: 'approved' } : r
-      ));
-      setSelectedRequestForModal(null);
-    }
-    logAdminAction('Admin', 'Assign Card', `Assigned/Updated card ${assignedCard.cardNumber} for client ${assignedCard.userId}`);
-    showNotification('Card assigned/updated successfully.', 'success');
-    setIsAssignCardModalOpen(false);
+    const action = isExisting
+      ? updateCard(assignedCard.id, payload)
+      : createCard(payload);
+
+    action
+      .then((persistedCard) => {
+        setCardData(prevCardData => {
+          const existingCardIndex = prevCardData.findIndex(c => c.id === persistedCard.id);
+          if (existingCardIndex > -1) {
+            return prevCardData.map(c => c.id === persistedCard.id ? { ...c, ...persistedCard } : c);
+          }
+          return [...prevCardData, { ...assignedCard, ...persistedCard }];
+        });
+
+        if (selectedRequestForModal) {
+          setCardRequestsData(prevRequests => prevRequests.map(r =>
+            r.id === selectedRequestForModal.id ? { ...r, status: 'approved' } : r
+          ));
+          setSelectedRequestForModal(null);
+        }
+        logAdminAction('Admin', 'Assign Card', `Assigned/Updated card ${persistedCard.cardNumber} for client ${persistedCard.userId}`);
+        showNotification('Card assigned/updated successfully.', 'success');
+        setIsAssignCardModalOpen(false);
+      })
+      .catch((error) => {
+        console.error('[CardManagement] assignCard failed:', error);
+        showNotification('Failed to assign/update card.', 'error');
+      });
   };
 
   const filteredManagedCards = cardData
@@ -297,11 +326,19 @@ const CardManagement = () => {
         break;
       case 'freeze':
       case 'unfreeze':
-        setCardData(prevCardData => prevCardData.map(c =>
-          c.id === cardId ? { ...c, isFrozen: !c.isFrozen } : c
-        ));
-        logAdminAction('Admin', action === 'freeze' ? 'Freeze Card' : 'Unfreeze Card', `Card **** ${card.cardNumber.slice(-4)}`);
-        showNotification(`Card ${action === 'freeze' ? 'frozen' : 'unfrozen'}.`, 'success');
+        const updatedFrozenStatus = !card.isFrozen;
+        updateCard(cardId, { isFrozen: updatedFrozenStatus })
+          .then((persistedCard) => {
+            setCardData(prevCardData => prevCardData.map(c =>
+              c.id === cardId ? { ...c, ...persistedCard } : c
+            ));
+            logAdminAction('Admin', action === 'freeze' ? 'Freeze Card' : 'Unfreeze Card', `Card **** ${card.cardNumber.slice(-4)}`);
+            showNotification(`Card ${action === 'freeze' ? 'frozen' : 'unfrozen'}.`, 'success');
+          })
+          .catch((error) => {
+            console.error('[CardManagement] updateCard freeze toggle failed:', error);
+            showNotification('Failed to update card freeze status.', 'error');
+          });
         break;
       case 'limits':
         setIsSetCardLimitsModalOpen(true);
@@ -322,13 +359,20 @@ const CardManagement = () => {
   };
 
   const handleSetCardLimitsSubmit = (cardId, limits) => {
-    setCardData(prevCardData => prevCardData.map(c =>
-      c.id === cardId ? { ...c, limits: limits } : c
-    ));
-    const card = cardData.find(c => c.id === cardId);
-    logAdminAction('Admin', 'Set Card Limits', `Set limits for card **** ${card.cardNumber.slice(-4)}`);
-    showNotification('Card limits updated.', 'success');
-    setIsSetCardLimitsModalOpen(false);
+    updateCard(cardId, { limits })
+      .then((persistedCard) => {
+        setCardData(prevCardData => prevCardData.map(c =>
+          c.id === cardId ? { ...c, ...persistedCard } : c
+        ));
+        const card = persistedCard;
+        logAdminAction('Admin', 'Set Card Limits', `Set limits for card **** ${card.cardNumber.slice(-4)}`);
+        showNotification('Card limits updated.', 'success');
+        setIsSetCardLimitsModalOpen(false);
+      })
+      .catch((error) => {
+        console.error('[CardManagement] updateCard limits failed:', error);
+        showNotification('Failed to update card limits.', 'error');
+      });
   };
 
   return (

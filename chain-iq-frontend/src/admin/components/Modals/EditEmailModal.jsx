@@ -1,5 +1,6 @@
 import React, { useState, useContext } from 'react';
 import Modal from '../Modal/Modal';
+import { updateUser } from '../../../api';
 import { DataContext, NotificationContext } from '../../App';
 
 const EditEmailModal = ({ isOpen, onClose, user }) => {
@@ -11,12 +12,19 @@ const EditEmailModal = ({ isOpen, onClose, user }) => {
     e.preventDefault();
     if (!user) return;
 
-    setUsers(prevUsers => prevUsers.map(u =>
-      u.id === user.id ? { ...u, email: newEmail } : u
-    ));
-    logAdminAction('Admin', 'Edit Client Email', `Changed email for client ${user.name} from ${user.email} to ${newEmail}`);
-    showNotification(`Email for ${user.name} updated to ${newEmail}.`, 'success');
-    onClose();
+    updateUser(user.id, { email: newEmail })
+      .then(() => {
+        setUsers(prevUsers => prevUsers.map(u =>
+          u.id === user.id ? { ...u, email: newEmail } : u
+        ));
+        logAdminAction('Admin', 'Edit Client Email', `Changed email for client ${user.name} from ${user.email} to ${newEmail}`);
+        showNotification(`Email for ${user.name} updated to ${newEmail}.`, 'success');
+        onClose();
+      })
+      .catch((error) => {
+        console.error('[EditEmailModal] updateUser failed:', error);
+        showNotification(`Failed to update email for ${user.name}.`, 'error');
+      });
   };
 
   return (

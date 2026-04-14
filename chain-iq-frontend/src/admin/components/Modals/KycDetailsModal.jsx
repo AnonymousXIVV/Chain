@@ -1,5 +1,6 @@
 import React, { useState, useContext } from 'react';
 import Modal from '../Modal/Modal';
+import { updateUser } from '../../../api';
 import { DataContext, NotificationContext } from '../../App';
 
 const KycDetailsModal = ({ isOpen, onClose, user }) => {
@@ -12,12 +13,19 @@ const KycDetailsModal = ({ isOpen, onClose, user }) => {
     e.preventDefault();
     if (!user) return;
 
-    setUsers(prevUsers => prevUsers.map(u =>
-      u.id === user.id ? { ...u, kycStatus: kycStatus, kycNotes: kycNotes } : u
-    ));
-    logAdminAction('Admin', 'Update KYC Status', `Updated KYC status for client ${user.name} to ${kycStatus}`);
-    showNotification(`KYC status for ${user.name} updated to ${kycStatus}.`, 'success');
-    onClose();
+    updateUser(user.id, { kycStatus, kycNotes })
+      .then(() => {
+        setUsers(prevUsers => prevUsers.map(u =>
+          u.id === user.id ? { ...u, kycStatus: kycStatus, kycNotes: kycNotes } : u
+        ));
+        logAdminAction('Admin', 'Update KYC Status', `Updated KYC status for client ${user.name} to ${kycStatus}`);
+        showNotification(`KYC status for ${user.name} updated to ${kycStatus}.`, 'success');
+        onClose();
+      })
+      .catch((error) => {
+        console.error('[KycDetailsModal] updateUser failed:', error);
+        showNotification(`Failed to update KYC status for ${user.name}.`, 'error');
+      });
   };
 
   return (

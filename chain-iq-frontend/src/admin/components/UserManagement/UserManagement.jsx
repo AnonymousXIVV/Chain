@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useContext } from 'react';
 import { DataContext, NotificationContext, LEAD_STATUSES } from '../../App';
+import { updateUser, deleteUser } from '../../../api';
 import EditNameModal from '../Modals/EditNameModal';
 import EditEmailModal from '../Modals/EditEmailModal';
 import SetPasswordModal from '../Modals/SetPasswordModal';
@@ -78,36 +79,64 @@ const UserManagement = () => {
         break;
       case 'suspend':
         if (window.confirm(`Are you sure you want to suspend ${user.name}?`)) {
-          setUsers(prevUsers => prevUsers.map(u =>
-            u.id === user.id ? { ...u, status: 'suspended' } : u
-          ));
-          logAdminAction('Admin', 'Suspend Client', `Suspended client ${user.name}`);
-          showNotification(`${user.name} has been suspended.`, 'success');
+          updateUser(user.id, { status: 'suspended' })
+            .then(() => {
+              setUsers(prevUsers => prevUsers.map(u =>
+                u.id === user.id ? { ...u, status: 'suspended' } : u
+              ));
+              logAdminAction('Admin', 'Suspend Client', `Suspended client ${user.name}`);
+              showNotification(`${user.name} has been suspended.`, 'success');
+            })
+            .catch((error) => {
+              console.error('[UserManagement] suspend failed:', error);
+              showNotification(`Failed to suspend ${user.name}.`, 'error');
+            });
         }
         break;
       case 'activate':
         if (window.confirm(`Are you sure you want to activate ${user.name}?`)) {
-          setUsers(prevUsers => prevUsers.map(u =>
-            u.id === user.id ? { ...u, status: 'active' } : u
-          ));
-          logAdminAction('Admin', 'Activate Client', `Activated client ${user.name}`);
-          showNotification(`${user.name} has been activated.`, 'success');
+          updateUser(user.id, { status: 'active' })
+            .then(() => {
+              setUsers(prevUsers => prevUsers.map(u =>
+                u.id === user.id ? { ...u, status: 'active' } : u
+              ));
+              logAdminAction('Admin', 'Activate Client', `Activated client ${user.name}`);
+              showNotification(`${user.name} has been activated.`, 'success');
+            })
+            .catch((error) => {
+              console.error('[UserManagement] activate failed:', error);
+              showNotification(`Failed to activate ${user.name}.`, 'error');
+            });
         }
         break;
       case 'delete':
         if (window.confirm(`Are you sure you want to delete ${user.name}? This action cannot be undone.`)) {
-          setUsers(prevUsers => prevUsers.filter(u => u.id !== user.id));
-          logAdminAction('Admin', 'Delete Client', `Deleted client ${user.name}`);
-          showNotification(`${user.name} has been deleted.`, 'success');
+          deleteUser(user.id)
+            .then(() => {
+              setUsers(prevUsers => prevUsers.filter(u => u.id !== user.id));
+              logAdminAction('Admin', 'Delete Client', `Deleted client ${user.name}`);
+              showNotification(`${user.name} has been deleted.`, 'success');
+            })
+            .catch((error) => {
+              console.error('[UserManagement] delete failed:', error);
+              showNotification(`Failed to delete ${user.name}.`, 'error');
+            });
         }
         break;
       case 'unassign':
         if (window.confirm(`Are you sure you want to unassign ${user.name} from their current office/team/agent?`)) {
-          setUsers(prevUsers => prevUsers.map(u =>
-            u.id === user.id ? { ...u, officeId: undefined, teamId: undefined, agentId: undefined } : u
-          ));
-          logAdminAction('Admin', 'Unassign Client', `Unassigned client ${user.name}`);
-          showNotification(`${user.name} has been unassigned.`, 'success');
+          updateUser(user.id, { officeId: null, teamId: null, agentId: null })
+            .then(() => {
+              setUsers(prevUsers => prevUsers.map(u =>
+                u.id === user.id ? { ...u, officeId: undefined, teamId: undefined, agentId: undefined } : u
+              ));
+              logAdminAction('Admin', 'Unassign Client', `Unassigned client ${user.name}`);
+              showNotification(`${user.name} has been unassigned.`, 'success');
+            })
+            .catch((error) => {
+              console.error('[UserManagement] unassign failed:', error);
+              showNotification(`Failed to unassign ${user.name}.`, 'error');
+            });
         }
         break;
       default:

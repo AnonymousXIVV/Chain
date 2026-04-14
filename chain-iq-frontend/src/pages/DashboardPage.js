@@ -6,7 +6,7 @@ import { DataContext } from '../contexts/DataContext';
 import { RequestCardModal, NotificationModal, DepositModal, WithdrawModal, SetPinModal, BankWithdrawalModal, CardWithdrawalModal, CryptoWithdrawalModal, KycModal, CardDetailsModal, LockReasonModal, CardLimitsModal, ChangeNameModal, ChangeEmailModal } from '../components/Modals';
 
 const DashboardPage = () => {
-  const { cryptoDataState, transactionDataState, cardDataState, userSettingsState, platformSettingsState, isLoading, reorderCardToTop } = useContext(DataContext);
+  const { cryptoDataState, transactionDataState, cardDataState, userSettingsState, platformSettingsState, isLoading, reorderCardToTop, currentUser } = useContext(DataContext);
   const [activeModal, setActiveModal] = useState(null);
   const [selectedCard, setSelectedCard] = useState(cardDataState.length > 0 ? cardDataState[0] : null);
 
@@ -79,8 +79,8 @@ const DashboardPage = () => {
                             <div key={card.id} className={`virtual-card card-${card.type} ${card.isFrozen ? 'frozen' : ''} ${selectedCard?.id === card.id ? 'is-active' : ''}`} style={{ zIndex: cardDataState.length - index, transform: `translateY(${index * 20}px) scale(${1 - index * 0.05})` }} data-id={card.id} onClick={() => handleCardClick(card.id)}>
                                 <div className="virtual-card-pattern"></div>
                                 <div className="flex justify-between items-start">
-                                    <div className="text-lg font-semibold">{platformSettingsState.cardBrandName}</div>
-                                    <div className="text-lg font-semibold">{platformSettingsState.cardTypes[card.type].name}</div>
+                                    <div className="text-lg font-semibold">{platformSettingsState.cardBrandName || 'Chain-IQ'}</div>
+                                    <div className="text-lg font-semibold">{platformSettingsState.cardTypes?.[card.type]?.name || card.type || 'Card'}</div>
                                 </div>
                                 <div className="flex items-center gap-4">
                                     <div className="card-chip">
@@ -99,7 +99,7 @@ const DashboardPage = () => {
                         )
                     })}
                 </div>
-                <button className="btn-request-card" id="card-actions-btn" onClick={() => setActiveModal('request-card-modal')}>Card Actions</button>
+                <button className="btn-request-card mt-4" id="card-actions-btn" onClick={() => setActiveModal('request-card-modal')}>Card Actions</button>
             </div>
         </div>
         <div id="dashboard-crypto-table-container">
@@ -108,10 +108,10 @@ const DashboardPage = () => {
         <div id="dashboard-transaction-table-container">
             <TransactionTable data={transactionDataState.slice(0, 5)} />
         </div>
-        <RequestCardModal activeModal={activeModal} setActiveModal={setActiveModal} />
+        <RequestCardModal activeModal={activeModal} setActiveModal={setActiveModal} userProfile={currentUser} />
         <NotificationModal activeModal={activeModal} setActiveModal={setActiveModal} />
-        <DepositModal activeModal={activeModal} setActiveModal={setActiveModal} cryptoData={cryptoDataState} />
-        <WithdrawModal activeModal={activeModal} setActiveModal={setActiveModal} cryptoData={cryptoDataState} />
+        <DepositModal activeModal={activeModal} setActiveModal={setActiveModal} cryptoData={cryptoDataState} currentUser={currentUser} />
+        <WithdrawModal activeModal={activeModal} setActiveModal={setActiveModal} cryptoData={cryptoDataState} currentUser={currentUser} />
         <SetPinModal activeModal={activeModal} setActiveModal={setActiveModal} />
         <BankWithdrawalModal activeModal={activeModal} setActiveModal={setActiveModal} />
         <CardWithdrawalModal activeModal={activeModal} setActiveModal={setActiveModal} cardData={cardDataState} />
