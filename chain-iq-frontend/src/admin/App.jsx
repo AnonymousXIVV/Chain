@@ -283,7 +283,7 @@ const statusClass = (stage) => {
   return `status-${key}`;
 };
 
-function SuperAdminPanel({ data, assignOfficeManager, createOfficeWithManager, createTeamLeader, createAgent, setLeadAssignment, setUserLoginState, showNotification }) {
+function SuperAdminPanel({ data, setData, assignOfficeManager, createOfficeWithManager, createTeamLeader, createAgent, setLeadAssignment, setUserLoginState, showNotification }) {
   const navigate = useNavigate();
   const [officeId, setOfficeId] = useState('');
   const [officeName, setOfficeName] = useState('');
@@ -4319,6 +4319,13 @@ function AgentLeadDetail({ data, updateLead, showNotification }) {
     showNotification(`Client password updated for ${lead.firstName} ${lead.lastName}`);
   };
 
+  useEffect(() => {
+    if (lead) {
+      setStatus(normalizeStage(lead.stage || 'New'));
+      setComment(lead.comment || '');
+    }
+  }, [lead]);
+
   const handleSendClientMessage = () => {
     if (!lead || !chatInput.trim()) return;
     const message = { id: `${Date.now()}`, sender: 'agent', text: chatInput.trim(), date: new Date().toLocaleTimeString() };
@@ -4351,11 +4358,6 @@ function AgentLeadDetail({ data, updateLead, showNotification }) {
   const currentIndex = agentLeads.findIndex((l) => l.id === lead.id);
   const prevLead = agentLeads[currentIndex - 1] || null;
   const nextLead = agentLeads[currentIndex + 1] || null;
-
-  useEffect(() => {
-    setStatus(normalizeStage(lead.stage || 'New'));
-    setComment(lead.comment || '');
-  }, [lead]);
 
   const handleStatusChange = (newStatus) => {
     if (newStatus === status) return;
@@ -5045,7 +5047,7 @@ function RolePage({ data, role, setLeadAssignment, assignOfficeManager, createOf
             <h2>{user.role} Workspace</h2>
           </div>
 
-          {role === ROLE.SUPER_ADMIN && <SuperAdminPanel data={data} assignOfficeManager={assignOfficeManager} createOfficeWithManager={createOfficeWithManager} createTeamLeader={createTeamLeader} createAgent={createAgent} setLeadAssignment={setLeadAssignment} setUserLoginState={setUserLoginState} showNotification={showNotification} />}
+          {role === ROLE.SUPER_ADMIN && <SuperAdminPanel data={data} setData={setData} assignOfficeManager={assignOfficeManager} createOfficeWithManager={createOfficeWithManager} createTeamLeader={createTeamLeader} createAgent={createAgent} setLeadAssignment={setLeadAssignment} setUserLoginState={setUserLoginState} showNotification={showNotification} />}
           {role === ROLE.OFFICE_MANAGER && <OfficeManagerPanel data={data} currentUser={user} assignTeamLeader={assignTeamLeader} createTeamLeader={createTeamLeader} createAgent={createAgent} setLeadAssignment={setLeadAssignment} setUserLoginState={setUserLoginState} showNotification={showNotification} />}
           {role === ROLE.TEAM_LEADER && <TeamLeaderPanel data={data} currentUser={user} setLeadAssignment={setLeadAssignment} setUserLoginState={setUserLoginState} showNotification={showNotification} />}
           {role === ROLE.AGENT && (

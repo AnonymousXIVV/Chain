@@ -116,6 +116,17 @@ const CardManagement = () => {
     }
   }, [selectedAssignDirectUser, cardholderName]);
 
+  const existingCardTypesForSelectedUser = selectedAssignDirectUser
+    ? cardData.filter(c => c.userId === selectedAssignDirectUser.id).map(c => c.type)
+    : [];
+
+  const handleAssignDirectUserSelect = (user) => {
+    setSelectedAssignDirectUser(user);
+    setAssignDirectUserSearch(user.name);
+    setAssignDirectSearchResults([]);
+    setCardholderName(user.name);
+  };
+
   const handleDisplaySettingsClientSelect = (user) => {
     setSelectedClientForDisplay(user);
     setDisplaySettingsClientSearch(user.name);

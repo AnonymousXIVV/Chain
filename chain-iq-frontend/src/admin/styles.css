@@ -58,13 +58,13 @@ body {
 
 .body-grid {
   display: grid;
-  grid-template-columns: minmax(280px, 360px) minmax(0, 1fr);
-  gap: 32px;
-  padding: 32px;
-  min-height: calc(100vh - 80px);
+  grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
+  gap: 0;
+  padding: 0;
+  height: 100%;
   min-width: 0;
   overflow: hidden;
-  align-items: start;
+  align-items: stretch;
   max-width: 100%;
   width: 100%;
   margin: 0;
@@ -73,7 +73,6 @@ body {
 .body-grid.no-sidebar,
 .body-grid.agent-view {
   grid-template-columns: 1fr;
-  padding: 32px;
 }
 
 .body-grid.no-sidebar .sidebar {
@@ -1965,22 +1964,17 @@ body {
 }
 
 @media (min-width: 1400px) {
-  .body-grid {
-    gap: 40px;
-    padding: 48px;
+  .main-content {
+    padding: 24px 32px;
   }
 }
 
 @media (min-width: 1800px) {
-  .body-grid {
-    gap: 50px;
-    padding: 56px 80px;
-  }
   .main-content {
-    padding: 42px;
+    padding: 32px 48px;
   }
   .card {
-    padding: 44px;
+    padding: 24px;
   }
   .kpi-row {
     gap: 18px;
@@ -2024,12 +2018,14 @@ body {
 
 .sidebar {
   background: var(--panel);
-  border: 1px solid var(--border);
+  border-right: 1px solid var(--border);
   border-radius: 0;
   padding: 0;
   height: 100%;
   overflow-y: auto;
   overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
 }
 
 
@@ -2094,10 +2090,12 @@ body {
   border-radius: 0;
   padding: 20px 24px;
   height: 100%;
-  overflow: auto;
+  overflow-y: auto;
+  overflow-x: hidden;
   width: 100%;
   min-width: 0;
   box-sizing: border-box;
+  -webkit-overflow-scrolling: touch;
 }
 
 .card {
@@ -2687,91 +2685,64 @@ form {
 
 @media (max-width: 1100px) {
   .body-grid {
-    grid-template-columns: 1fr;
-    gap: 22px;
-    padding: 24px;
-  }
-  .sidebar {
-    min-height: auto;
-    position: relative;
-    width: 100%;
-    margin-bottom: 16px;
+    grid-template-columns: minmax(200px, 220px) minmax(0, 1fr);
   }
   .main-content {
-    min-height: auto;
-    padding: 24px;
+    padding: 16px;
   }
   .card {
-    padding: 26px;
+    padding: 16px;
   }
 }
 
-@media (max-width: 960px) {
-  .topbar {
-    font-size: 0.95rem;
-    padding: 0 20px;
+@media (max-width: 900px) {
+  .body-grid {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+    height: 100%;
   }
   .sidebar {
-    grid-template-columns: repeat(2, 1fr);
-    padding: 18px;
+    height: auto;
+    overflow-y: visible;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
   }
-  .nav-link {
-    justify-content: center;
-    padding: 10px;
-    font-size: 0.9rem;
+  .main-content {
+    height: auto;
+    overflow: visible;
+    padding: 16px;
   }
 }
 
 @media (max-width: 760px) {
   .topbar {
-    font-size: 0.92rem;
-    padding: 0 16px;
-    height: 70px;
+    font-size: 0.88rem;
+    padding: 0 14px;
+    height: 60px;
   }
-  .sidebar {
-    display: none;
+  .body-grid {
+    overflow-y: auto;
   }
   .card,
   .main-content {
-    border-radius: 12px;
-    padding: 20px;
-  }
-  .body-grid {
-    padding: 16px;
-    gap: 16px;
-  }
-  .card-row {
-    flex-direction: column;
-    gap: 16px;
-  }
-  .table th,
-  .table td {
-    padding: 12px;
-  }
-  .button,
-  button {
-    width: 100%;
-    min-width: 0;
+    padding: 14px;
   }
 }
 
 @media (max-width: 480px) {
   .topbar {
-    height: 64px;
+    height: 56px;
     font-size: 0.80rem;
-  }
-  .body-grid {
-    padding: 12px;
   }
   .main-content,
   .card {
-    padding: 16px;
+    padding: 12px;
   }
   .form-row,
   .field-group,
   .form-group {
-    gap: 12px;
-    margin-bottom: 20px;
+    gap: 10px;
+    margin-bottom: 16px;
   }
 }
 
